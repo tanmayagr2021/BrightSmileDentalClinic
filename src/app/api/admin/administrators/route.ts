@@ -38,8 +38,8 @@ export async function POST(req: NextRequest) {
   if (!first_name?.trim() || !last_name?.trim() || !email?.trim() || !password) {
     return NextResponse.json({ error: 'First name, last name, email and password are required' }, { status: 422 })
   }
-  if (password.length < 8) {
-    return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 422 })
+  if (typeof password !== 'string' || password.length < 12) {
+    return NextResponse.json({ error: 'Password must be at least 12 characters' }, { status: 422 })
   }
   if (password !== confirm_password) {
     return NextResponse.json({ error: 'Passwords do not match' }, { status: 422 })

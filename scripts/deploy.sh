@@ -6,7 +6,7 @@
 # on the VPS (that copy is what actually runs — this repo copy exists so the
 # deployment logic is version-controlled and reviewable like any other code).
 # If you edit this file, copy the change to the VPS too:
-#   scp scripts/deploy.sh tanmay@200.234.37.212:/var/www/brightsmile/deploy.sh
+#   scp scripts/deploy.sh <VPS_USER>@<VPS_HOST>:/var/www/brightsmile/deploy.sh
 #
 # Safety contract (do not weaken):
 #   - `set -euo pipefail` means any failing step (npm ci, npm run build, a

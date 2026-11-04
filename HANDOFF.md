@@ -50,7 +50,7 @@ predate the VPS migration), **production is a self-managed VPS**, not Vercel.
 GitHub (main)
   -> GitHub Actions (.github/workflows/deploy.yml)
     -> SSH (dedicated deploy key, GitHub secret only)
-      -> VPS 200.234.37.212, user tanmay
+      -> VPS <VPS_HOST>
         -> /var/www/brightsmile  (git checkout of this repo)
           -> deploy.sh: git pull, npm ci, npm run build
             -> pm2 reload brightsmile   (only if build succeeded)
@@ -70,8 +70,8 @@ Actions tab (`workflow_dispatch`).
 
 **GitHub secrets** (Settings → Secrets and variables → Actions on the
 `tanmayagr2021/BrightSmileDentalClinic` repo — values are not documented here):
-- `VPS_HOST` — `200.234.37.212`
-- `VPS_USER` — `tanmay`
+- `VPS_HOST` — the server address (see the GitHub secret; not kept in this public repo)
+- `VPS_USER` — the deploy user (see the GitHub secret)
 - `VPS_PORT` — `22`
 - `VPS_SSH_KEY` — private half of a dedicated deploy keypair generated
   specifically for CI (passphrase-less, so GitHub Actions can use it

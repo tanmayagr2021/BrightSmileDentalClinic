@@ -51,6 +51,8 @@ export async function POST(req: NextRequest) {
     .from('appointments')
     .update({ status: 'cancelled' })
     .eq('id', tokenRow.appointment_id)
+    // Only live bookings — a token must not rewrite a completed/no-show visit.
+    .in('status', ['pending', 'confirmed'])
 
   if (updateErr) {
     console.error('[Cancel] Update error:', updateErr)
@@ -66,24 +68,6 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({ success: true })
 }
 
-// Allow GET for simple link-based cancellation from email
-export async function GET(req: NextRequest) {
-  const token = req.nextUrl.searchParams.get('token') ?? ''
-  const fakeReq = new NextRequest(req.url, {
-    method: 'POST',
-    body: JSON.stringify({ token }),
-    headers: {
-      'Content-Type': 'application/json',
-      // Preserve the caller's address so the rate limit is per-client,
-      // not one shared 'unknown' bucket for every link-based cancellation.
-      'x-forwarded-for': req.headers.get('x-forwarded-for') ?? '',
-    },
-  })
-  const result = await POST(fakeReq)
-  const { success, error } = await result.json()
-
-  if (success) {
-    return NextResponse.redirect(new URL('/appointments?cancelled=true', req.url))
-  }
-  return NextResponse.redirect(new URL(`/appointments?cancel_error=${encodeURIComponent(error ?? 'error')}`, req.url))
-}
+// No GET handler on purpose: a state-changing GET can be triggered by email
+// link scanners, previews or an <img> tag. Patients confirm on the
+// /appointments/cancel page, which POSTs here.

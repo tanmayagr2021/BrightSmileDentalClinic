@@ -1,0 +1,89 @@
+name: Security checks
+
+# Runs on every PR and push. Never touches production: the database job spins
+# up a throwaway local Supabase inside the runner from this repo's migrations.
+# To make this a hard gate on deploys, mark both jobs as required status
+# checks in a branch-protection rule for `main` and merge via pull requests.
+on:
+  pull_request:
+  push:
+    branches: [main, 'security/**']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Typecheck, lint, audit, secrets, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the secret scan
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm run lint
+      - name: Production dependency audit (fails on high/critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan (full git history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner
+      - name: Security unit tests
+        run: npx playwright test -c playwright.security.config.ts unit
+
+  database-and-api:
+    name: RLS + HTTP security tests (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Start local Supabase from repo migrations
+        run: supabase start --exclude studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor,realtime
+
+      - name: Wire the app to the local stack only
+        run: |
+          supabase status -o env > /tmp/sb.env
+          set -a; . /tmp/sb.env; set +a
+          case "$API_URL" in http://127.0.0.1:*|http://localhost:*) ;; *) echo "non-local Supabase URL"; exit 1;; esac
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3005"
+            echo "CRON_SECRET=ci-only-cron-secret"
+          } > .env.local
+          {
+            echo "SECURITY_SUPABASE_URL=$API_URL"
+            echo "SECURITY_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SECURITY_SUPABASE_SERVICE_KEY=$SERVICE_ROLE_KEY"
+            echo "SECURITY_BASE_URL=http://127.0.0.1:3005"
+          } >> "$GITHUB_ENV"
+
+      - name: Build and start the app
+        run: |
+          npm run build
+          nohup npx next start -H 127.0.0.1 -p 3005 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3005/api/health >/dev/null && exit 0; sleep 1; done
+          cat /tmp/next.log; exit 1
+
+      - name: RLS and HTTP security tests
+        run: npx playwright test -c playwright.security.config.ts rls api

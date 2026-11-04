@@ -122,7 +122,9 @@ export default async function AppointmentsPage({
               <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.2" />
               <path d="M8 5v3.5M8 10.5h.01" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
-            <p className="font-body text-sm text-red-800">{cancelError}</p>
+            <p className="font-body text-sm text-red-800">
+              We couldn&apos;t cancel that appointment. Please call us and we&apos;ll sort it out.
+            </p>
           </div>
         </div>
       )}

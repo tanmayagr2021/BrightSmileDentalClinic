@@ -4,6 +4,26 @@
 -- ============================================================
 
 -- ── medical_histories ─────────────────────────────────────────
+-- Migration 20260609000006 created an earlier, Vault-based medical_histories
+-- with a different schema; production was switched to this one out-of-band.
+-- So a fresh `supabase db reset` can rebuild the schema, replace the old
+-- table here — but only if it is the old Vault shape AND empty, so this can
+-- never destroy real patient data. (Already applied in production; Supabase
+-- does not re-run applied migrations.)
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'medical_histories'
+      AND column_name = 'allergies_vault_id'
+  ) THEN
+    IF EXISTS (SELECT 1 FROM public.medical_histories) THEN
+      RAISE EXCEPTION 'medical_histories (old Vault schema) contains rows; refusing to replace it';
+    END IF;
+    DROP TABLE public.medical_histories CASCADE;
+  END IF;
+END $$;
+
 CREATE TABLE public.medical_histories (
     id                    uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id            text        NOT NULL,

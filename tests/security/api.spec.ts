@@ -211,3 +211,70 @@ test('health endpoint does not leak internal error text', async ({ request }) =>
   const body = await (await request.get('/api/health')).text()
   expect(body).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY|stack|Error:/)
 })
+
+test.describe('patient cancellation page', () => {
+  async function book(request: APIRequestContext, time: string) {
+    const res = await request.post('/api/appointments', {
+      data: { patientName: 'Cancel Flow', patientEmail: '', patientPhone: '9800000000', doctorName: 'Dr. Synthetic API', doctorSlug, appointmentDate: '2099-04-04', appointmentTime: time },
+      headers: { 'x-forwarded-for': freshIp() },
+    })
+    expect(res.status()).toBe(200)
+    const { appointmentId } = await res.json()
+    const { data } = await svc.from('appointment_tokens').select('token').eq('appointment_id', appointmentId).single()
+    return { appointmentId: appointmentId as string, token: data!.token as string }
+  }
+  const status = async (id: string) => (await svc.from('appointments').select('status').eq('id', id).single()).data!.status
+
+  test('the emailed link resolves (no 404) and merely visiting it does NOT cancel', async ({ page, request }) => {
+    const { appointmentId, token } = await book(request, '9:00 AM')
+    const res = await page.goto(`/appointments/cancel?token=${token}`)
+    expect(res!.status()).toBe(200)
+    await expect(page.getByRole('heading', { name: 'Cancel this appointment?' })).toBeVisible()
+    expect(await status(appointmentId)).toBe('pending')
+  })
+
+  test('confirming on the page cancels it (legit workflow)', async ({ page, request }) => {
+    const { appointmentId, token } = await book(request, '9:30 AM')
+    await page.goto(`/appointments/cancel?token=${token}`)
+    await page.getByRole('button', { name: 'Yes, cancel appointment' }).click()
+    await page.waitForURL(/\/appointments\?cancelled=true/)
+    expect(await status(appointmentId)).toBe('cancelled')
+  })
+
+  test('an invalid token shows a safe message', async ({ page }) => {
+    await page.goto(`/appointments/cancel?token=${'0'.repeat(64)}`)
+    await expect(page.getByRole('heading', { name: /isn.t valid/ })).toBeVisible()
+  })
+
+  test('the state-changing GET endpoint is gone', async ({ request }) => {
+    const res = await request.get(`/api/appointments/cancel?token=${'a'.repeat(64)}`)
+    expect(res.status()).toBe(405)
+  })
+
+  test('a token cannot rewrite a completed visit', async ({ request }) => {
+    const { appointmentId, token } = await book(request, '2:00 PM')
+    await svc.from('appointments').update({ status: 'completed' }).eq('id', appointmentId)
+    await request.post('/api/appointments/cancel', { data: { token }, headers: { 'x-forwarded-for': freshIp() } })
+    expect(await status(appointmentId)).toBe('completed')
+  })
+
+  test('attacker-chosen cancel_error text is not reflected on the page', async ({ page }) => {
+    const bait = 'Card declined call +1-555-0100 now'
+    await page.goto(`/appointments?cancel_error=${encodeURIComponent(bait)}`)
+    expect(await page.content()).not.toContain(bait)
+  })
+})
+
+test('revalidate rejects missing or wrong secrets', async ({ request }) => {
+  expect((await request.post('/api/revalidate')).status()).toBe(401)
+  expect((await request.post('/api/revalidate?secret=wrong')).status()).toBe(401)
+  expect((await request.post('/api/revalidate', { headers: { 'x-revalidate-secret': 'wrong' } })).status()).toBe(401)
+})
+
+test('new admin accounts need a 12+ character password', async ({ browser }) => {
+  const api = await sessionFor(browser, 'superAdmin')
+  const res = await api.post('/api/admin/administrators', {
+    data: { first_name: 'Short', last_name: 'Pw', email: `short-${stamp}@example.test`, password: 'elevenchars', confirm_password: 'elevenchars' },
+  })
+  expect(res.status()).toBe(422)
+})
