@@ -32,7 +32,9 @@ const apptIds: string[] = []
 let doctorId: string
 
 function ok<R extends { data: unknown; error: { message: string } | null }>(r: R, what: string): NonNullable<R['data']> {
-  if (r.error || r.data == null) throw new Error(`${what}: ${r.error?.message ?? 'no data'}`)
+  // Throws only on a Supabase error; inserts without .select() legitimately
+  // return null data.
+  if (r.error) throw new Error(`${what}: ${r.error.message}`)
   return r.data as NonNullable<R['data']>
 }
 

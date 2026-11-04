@@ -28,9 +28,12 @@ let svc: SupabaseClient
 let doctorSlug: string
 const creds: Record<'outsider' | 'admin' | 'superAdmin', { email: string; password: string }> = {} as never
 
-// Unique fake client address per test so rate-limit buckets don't collide.
+// Unique fake client address per test AND per run: the app's in-memory rate
+// limiter outlives a test run, so reusing addresses across back-to-back runs
+// would inherit already-exhausted buckets.
+const runOctet = 1 + Math.floor(Math.random() * 250)
 let ipCounter = 1
-const freshIp = () => `198.51.100.${(ipCounter++ % 250) + 1}`
+const freshIp = () => `10.${runOctet}.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`
 
 async function makeUser(kind: keyof typeof creds, role: 'admin' | 'super_admin' | null) {
   const email = `sec-${kind}-${stamp}@example.test`
