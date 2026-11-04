@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { processMessage } from '@/lib/ai/intent-engine'
 import { rateLimit } from '@/lib/rate-limit'
+import { getClientIp } from '@/lib/security'
 
 export const runtime = 'nodejs'
 
@@ -23,7 +24,7 @@ const Schema = z.object({
 
 export async function POST(req: NextRequest) {
   // Rate limit: 30 messages/minute per IP
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+  const ip = getClientIp(req)
   const { success } = await rateLimit(`ai:${ip}`)
   if (!success) {
     return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })

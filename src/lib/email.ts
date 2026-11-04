@@ -1,4 +1,5 @@
 import { Resend } from 'resend'
+import { escapeHtml } from '@/lib/sanitize'
 
 // RESEND_FROM_EMAIL must be on a domain verified in the Resend dashboard —
 // the onboarding@resend.dev sandbox address this used to hardcode can only
@@ -58,10 +59,10 @@ export async function sendAppointmentConfirmation({
 
     <div style="background:#f0f7f2;border-radius:12px;padding:20px;margin-bottom:24px;">
       <table style="width:100%;border-collapse:collapse;">
-        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Patient</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${patientName}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Doctor</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${doctorName}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Date</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${date}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Time</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${time}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Patient</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${escapeHtml(patientName)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Doctor</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${escapeHtml(doctorName)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Date</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${escapeHtml(date)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Time</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${escapeHtml(time)}</td></tr>
       </table>
     </div>
 
@@ -76,7 +77,7 @@ export async function sendAppointmentConfirmation({
       </p>
     </div>
 
-    ${cancellationUrl ? `<p style="text-align:center;margin:0 0 8px;"><a href="${cancellationUrl}" style="color:#6b7280;font-size:12px;">Need to cancel? Click here</a></p>` : ''}
+    ${cancellationUrl ? `<p style="text-align:center;margin:0 0 8px;"><a href="${escapeHtml(cancellationUrl)}" style="color:#6b7280;font-size:12px;">Need to cancel? Click here</a></p>` : ''}
 
     <p style="text-align:center;margin:0;color:#9ca3af;font-size:11px;">
       Bright Smile Dental Clinic · Nagpokhari, Naxal, Kathmandu
@@ -129,13 +130,13 @@ export async function sendAppointmentNotification({
   <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #e5e7eb;">
     <h2 style="margin:0 0 20px;color:#1a3d2b;">🔔 New Appointment Request</h2>
     <table style="width:100%;border-collapse:collapse;font-size:14px;">
-      <tr><td style="padding:6px 0;color:#6b7280;">Patient</td><td style="padding:6px 0;font-weight:600;color:#111827;">${patientName}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280;">Phone</td><td style="padding:6px 0;font-weight:600;color:#111827;">${patientPhone}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280;">Email</td><td style="padding:6px 0;color:#111827;">${patientEmail || 'Not provided'}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280;">Doctor</td><td style="padding:6px 0;font-weight:600;color:#111827;">${doctorName}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;">${date}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;">${time}</td></tr>
-      ${notes ? `<tr><td style="padding:6px 0;color:#6b7280;vertical-align:top;">Notes</td><td style="padding:6px 0;color:#374151;">${notes}</td></tr>` : ''}
+      <tr><td style="padding:6px 0;color:#6b7280;">Patient</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(patientName)}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Phone</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(patientPhone)}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Email</td><td style="padding:6px 0;color:#111827;">${escapeHtml(patientEmail || 'Not provided')}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Doctor</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(doctorName)}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Date</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(date)}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Time</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(time)}</td></tr>
+      ${notes ? `<tr><td style="padding:6px 0;color:#6b7280;vertical-align:top;">Notes</td><td style="padding:6px 0;color:#374151;">${escapeHtml(notes)}</td></tr>` : ''}
     </table>
     <p style="margin:20px 0 0;color:#9ca3af;font-size:12px;">Sent from Bright Smile booking system</p>
   </div>
@@ -183,13 +184,13 @@ export async function sendReminderEmail({
         <span style="color:#4A9B6F;font-size:24px;">⏰</span>
       </div>
       <h1 style="margin:0;font-size:22px;color:#1a3d2b;font-weight:700;">Appointment Reminder</h1>
-      <p style="margin:8px 0 0;color:#6b7280;font-size:14px;">See you tomorrow, ${patientName}</p>
+      <p style="margin:8px 0 0;color:#6b7280;font-size:14px;">See you tomorrow, ${escapeHtml(patientName)}</p>
     </div>
 
     <div style="background:#f0f7f2;border-radius:12px;padding:20px;margin-bottom:24px;">
       <table style="width:100%;border-collapse:collapse;">
-        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Date</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${date}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Time</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${time}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Date</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${escapeHtml(date)}</td></tr>
+        <tr><td style="padding:6px 0;color:#6b7280;font-size:13px;">Time</td><td style="padding:6px 0;color:#111827;font-size:13px;font-weight:600;text-align:right;">${escapeHtml(time)}</td></tr>
       </table>
     </div>
 
@@ -245,10 +246,10 @@ export async function sendContactNotification({
   <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border:1px solid #e5e7eb;">
     <h2 style="margin:0 0 20px;color:#1a3d2b;">📩 New Contact Form Submission</h2>
     <table style="width:100%;border-collapse:collapse;font-size:14px;">
-      <tr><td style="padding:6px 0;color:#6b7280;">Name</td><td style="padding:6px 0;font-weight:600;color:#111827;">${name}</td></tr>
-      <tr><td style="padding:6px 0;color:#6b7280;">Email</td><td style="padding:6px 0;color:#111827;">${email}</td></tr>
-      ${phone ? `<tr><td style="padding:6px 0;color:#6b7280;">Phone</td><td style="padding:6px 0;color:#111827;">${phone}</td></tr>` : ''}
-      <tr><td style="padding:6px 0;color:#6b7280;vertical-align:top;">Message</td><td style="padding:6px 0;color:#374151;line-height:1.5;">${message.replace(/\n/g, '<br>')}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Name</td><td style="padding:6px 0;font-weight:600;color:#111827;">${escapeHtml(name)}</td></tr>
+      <tr><td style="padding:6px 0;color:#6b7280;">Email</td><td style="padding:6px 0;color:#111827;">${escapeHtml(email)}</td></tr>
+      ${phone ? `<tr><td style="padding:6px 0;color:#6b7280;">Phone</td><td style="padding:6px 0;color:#111827;">${escapeHtml(phone)}</td></tr>` : ''}
+      <tr><td style="padding:6px 0;color:#6b7280;vertical-align:top;">Message</td><td style="padding:6px 0;color:#374151;line-height:1.5;">${escapeHtml(message).replace(/\n/g, '<br>')}</td></tr>
     </table>
     <p style="margin:20px 0 0;color:#9ca3af;font-size:12px;">Sent from Bright Smile contact form</p>
   </div>

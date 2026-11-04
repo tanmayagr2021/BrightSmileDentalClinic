@@ -16,7 +16,7 @@ export async function GET() {
   const missingEnv = requiredEnv.filter((k) => !process.env[k])
   checks.env = missingEnv.length === 0
     ? { status: 'ok' }
-    : { status: 'error', detail: `Missing: ${missingEnv.join(', ')}` }
+    : { status: 'error', detail: 'missing required configuration' }
 
   // 2. Supabase connectivity (service role — bypasses RLS)
   try {
@@ -26,12 +26,13 @@ export async function GET() {
       // PGRST205 = table not found (migrations not run yet) — connectivity itself is OK
       checks.supabase = error.code === 'PGRST205'
         ? { status: 'ok', detail: 'connected — migrations pending' }
-        : { status: 'error', detail: error.message }
+        : (console.error('[health] supabase query error', error), { status: 'error', detail: 'query failed' })
     } else {
       checks.supabase = { status: 'ok', detail: 'connected — tables present' }
     }
   } catch (err) {
-    checks.supabase = { status: 'error', detail: String(err) }
+    console.error('[health] supabase check failed', err)
+    checks.supabase = { status: 'error', detail: 'unreachable' }
   }
 
   const allOk = Object.values(checks).every((c) => c.status === 'ok')

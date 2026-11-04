@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getClientIp } from '@/lib/security'
 import type { AdminUserWithRole, AuditAction, RoleName } from '@/types/db'
 
 // Resolves the logged-in Supabase Auth user to their admin_users row + role
@@ -97,7 +98,7 @@ export async function logAudit(params: {
   req?: NextRequest
 }) {
   try {
-    const ip = params.req?.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null
+    const ip = params.req ? getClientIp(params.req) : null
     const userAgent = params.req?.headers.get('user-agent') ?? null
 
     await createAdminClient().from('audit_log').insert({

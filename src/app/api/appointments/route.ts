@@ -1,9 +1,11 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendAppointmentConfirmation, sendAppointmentNotification } from '@/lib/email'
 import { rateLimit } from '@/lib/rate-limit'
+import { getClientIp } from '@/lib/security'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { randomBytes } from 'crypto'
+import { clinicDateStr } from '@/lib/utils'
 
 export const runtime = 'nodejs'
 
@@ -13,11 +15,13 @@ const Schema = z.object({
   // column is NOT NULL — an empty string is the "not provided" sentinel
   // rather than a fabricated address, so it doesn't get emailed to.
   patientEmail: z.union([z.string().email(), z.literal('')]),
-  patientPhone: z.string().min(7).max(20),
+  patientPhone: z.string().min(7).max(20).regex(/^[0-9+()\-\s]+$/, 'Invalid phone number'),
   doctorName: z.string().min(2).max(100),
-  doctorSlug: z.string(),
+  doctorSlug: z.string().min(1).max(120),
   appointmentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
-  appointmentTime: z.string().min(4).max(10), // "10:30 AM"
+  // Strict "h:mm AM/PM" — anything else used to reach timeToPostgres() and
+  // produce "NaN:NaN:00", surfacing as a 500 instead of a 400.
+  appointmentTime: z.string().regex(/^(0?[1-9]|1[0-2]):[0-5]\d (AM|PM)$/, 'Time must be h:mm AM/PM'),
   notes: z.string().max(500).optional(),
 })
 
@@ -37,7 +41,7 @@ function formatDateDisplay(dateStr: string): string {
 
 export async function POST(req: NextRequest) {
   // Rate limit by IP
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown'
+  const ip = getClientIp(req)
   const { success } = await rateLimit(`appt:${ip}`)
   if (!success) {
     return NextResponse.json({ error: 'Too many requests. Please try again in a minute.' }, { status: 429 })
@@ -53,10 +57,14 @@ export async function POST(req: NextRequest) {
 
   const parsed = Schema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 })
+    return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, { status: 400 })
   }
 
   const { patientName, patientEmail, patientPhone, doctorName, doctorSlug, appointmentDate, appointmentTime, notes } = parsed.data
+
+  if (appointmentDate < clinicDateStr(new Date())) {
+    return NextResponse.json({ error: 'Please choose a date from today onwards.' }, { status: 400 })
+  }
 
   const supabase = createAdminClient()
 
@@ -109,6 +117,16 @@ export async function POST(req: NextRequest) {
     })
     .select('id')
     .single()
+
+  // The unique index idx_appointments_no_double_booking is the real guard
+  // against two simultaneous requests for one slot; the pre-check above can
+  // lose that race. Report it as the same 409 rather than a generic 500.
+  if (apptErr?.code === '23505') {
+    return NextResponse.json(
+      { error: 'That time slot was just booked by someone else. Please choose another time.' },
+      { status: 409 }
+    )
+  }
 
   if (apptErr || !appt) {
     console.error('[Appointments] Insert error:', apptErr)

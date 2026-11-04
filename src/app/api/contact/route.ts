@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendContactNotification } from '@/lib/email'
 import { rateLimit } from '@/lib/rate-limit'
+import { getClientIp } from '@/lib/security'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 
@@ -15,7 +16,7 @@ const Schema = z.object({
 })
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown'
+  const ip = getClientIp(req)
   const { success } = await rateLimit(`contact:${ip}`)
   if (!success) {
     return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 })

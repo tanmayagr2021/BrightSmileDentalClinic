@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendReminderEmail } from '@/lib/email'
 import { clinicDateStr } from '@/lib/utils'
 import { NextRequest, NextResponse } from 'next/server'
+import { isAuthorizedCron } from '@/lib/security'
 
 export const runtime = 'nodejs'
 
@@ -9,8 +10,7 @@ export const runtime = 'nodejs'
 // vercel.json: { "crons": [{ "path": "/api/cron/reminders", "schedule": "0 8 * * *" }] }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     console.error('[Reminders] Query error:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 
   let sent = 0

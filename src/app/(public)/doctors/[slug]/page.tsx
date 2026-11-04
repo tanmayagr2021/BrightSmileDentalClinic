@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic'
 type Props = { params: Promise<{ slug: string }> }
 
 import { readableOnWhiteText } from '@/lib/doctor-display'
+import { safeJsonLd } from '@/lib/sanitize'
 
 function dColor(d: DoctorRow) { return readableOnWhiteText(d.color_hex ?? '#4A9B6F') }
 function dInitials(d: DoctorRow) { return d.initials ?? d.full_name.split(' ').map((w) => w[0]).join('').slice(0, 2) }
@@ -85,7 +86,7 @@ export default async function DoctorProfilePage({ params }: Props) {
       <TrackOnMount event="Doctor Profile Viewed" data={{ doctor: doctor.slug }} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(physicianSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(physicianSchema) }}
       />
       {/* Hero */}
       <div className="py-20 lg:py-28">

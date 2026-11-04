@@ -6,6 +6,7 @@ import { fadeUp, stagger } from '@/lib/animations'
 import { FAQS_STATIC } from '@/lib/constants'
 import type { FaqRow } from '@/types/db'
 import Script from 'next/script'
+import { safeJsonLd } from '@/lib/sanitize'
 
 
 type DisplayFaq = { id: string; q: string; a: string }
@@ -43,7 +44,7 @@ export default function FaqSection({ faqs }: { faqs?: FaqRow[] }) {
       <Script
         id="faq-schema"
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
       />
 
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">

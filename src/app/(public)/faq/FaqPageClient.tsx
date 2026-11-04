@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { fadeUp, stagger } from '@/lib/animations'
 import type { FaqRow } from '@/types/db'
 import Script from 'next/script'
+import { safeJsonLd } from '@/lib/sanitize'
 
 type Category = 'all' | string
 
@@ -74,7 +75,7 @@ export default function FaqPageClient({ initialFaqs }: { initialFaqs: FaqRow[] }
       <Script
         id="faq-schema"
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqSchema) }}
       />
 
       {/* Page header */}

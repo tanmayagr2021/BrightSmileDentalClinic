@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { rateLimit } from '@/lib/rate-limit'
+import { getClientIp } from '@/lib/security'
 
 export const runtime = 'nodejs'
 
 const Schema = z.object({
-  sessionId: z.string().min(1).max(64),
+  sessionId: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
   data: z.object({
     patientName: z.string().min(2).max(100),
     patientAge: z.string().max(10).optional(),
@@ -14,8 +15,8 @@ const Schema = z.object({
     patientPhone: z.string().max(20).optional(),
     patientEmail: z.string().email().optional().or(z.literal('')),
     chiefComplaint: z.string().max(1000).optional(),
-    medicalConditions: z.array(z.string()).optional(),
-    allergies: z.array(z.string()).optional(),
+    medicalConditions: z.array(z.string().max(100)).max(30).optional(),
+    allergies: z.array(z.string().max(100)).max(30).optional(),
     currentMedications: z.string().max(500).optional(),
     lastDentalVisit: z.string().max(100).optional(),
     previousTreatments: z.string().max(500).optional(),
@@ -24,7 +25,7 @@ const Schema = z.object({
 })
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+  const ip = getClientIp(req)
   const { success } = await rateLimit(`mh:${ip}`)
   if (!success) {
     return NextResponse.json({ error: 'Too many requests.' }, { status: 429 })

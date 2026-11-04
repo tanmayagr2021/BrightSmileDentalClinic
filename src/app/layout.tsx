@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { DM_Serif_Display, Poppins, Inter } from 'next/font/google'
 import { MotionConfig } from 'framer-motion'
 import { buildClinicSchema } from '@/lib/schema'
+import { safeJsonLd } from '@/lib/sanitize'
 import Analytics from '@/components/analytics/Analytics'
 import './globals.css'
 
@@ -74,7 +75,7 @@ export default function RootLayout({
         {/* Sitewide Dentist/MedicalBusiness structured data */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(buildClinicSchema()) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(buildClinicSchema()) }}
         />
         {/* Auto-disables transform/scale/rotate animations (keeps fades) when
             the OS-level reduced-motion preference is on — covers every

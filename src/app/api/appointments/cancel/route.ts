@@ -1,11 +1,12 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { rateLimit } from '@/lib/rate-limit'
+import { getClientIp } from '@/lib/security'
 import { NextRequest, NextResponse } from 'next/server'
 
 export const runtime = 'nodejs'
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown'
+  const ip = getClientIp(req)
   const { success: withinLimit } = await rateLimit(`appt-cancel:${ip}`)
   if (!withinLimit) {
     return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 })
@@ -71,7 +72,12 @@ export async function GET(req: NextRequest) {
   const fakeReq = new NextRequest(req.url, {
     method: 'POST',
     body: JSON.stringify({ token }),
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      // Preserve the caller's address so the rate limit is per-client,
+      // not one shared 'unknown' bucket for every link-based cancellation.
+      'x-forwarded-for': req.headers.get('x-forwarded-for') ?? '',
+    },
   })
   const result = await POST(fakeReq)
   const { success, error } = await result.json()

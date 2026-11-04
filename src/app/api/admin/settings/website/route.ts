@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdminApi } from '@/lib/admin-auth'
+import { isSafeHttpUrl } from '@/lib/sanitize'
+
+const URL_FIELDS = ['google_maps_url', 'facebook_url', 'instagram_url', 'youtube_url'] as const
 
 export const runtime = 'nodejs'
 
@@ -21,7 +24,10 @@ export async function PATCH(req: NextRequest) {
   const { error: authError } = await requireAdminApi()
   if (authError) return authError
 
-  const body = await req.json()
+  const body = await req.json().catch(() => null)
+  if (!body || typeof body.settings !== 'object' || body.settings === null) {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
+  }
   const { settings, hours } = body as {
     settings: Record<string, unknown>
     hours?: { day_of_week: number; is_open: boolean; open_time: string | null; close_time: string | null }[]
@@ -43,6 +49,16 @@ export async function PATCH(req: NextRequest) {
   const settingsUpdate: Record<string, unknown> = {}
   for (const key of settingsAllowed) {
     if (key in settings) settingsUpdate[key] = settings[key]
+  }
+
+  // URL fields are rendered as links on every public page. Only accept
+  // http(s) — a "javascript:" value would otherwise execute on click.
+  for (const key of URL_FIELDS) {
+    const v = settingsUpdate[key]
+    if (v === undefined || v === null || v === '') continue
+    if (!isSafeHttpUrl(v)) {
+      return NextResponse.json({ error: `${key} must be an http(s) URL` }, { status: 400 })
+    }
   }
 
   if (Object.keys(settingsUpdate).length > 0) {

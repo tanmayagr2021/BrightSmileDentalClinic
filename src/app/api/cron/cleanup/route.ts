@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextRequest, NextResponse } from 'next/server'
+import { isAuthorizedCron } from '@/lib/security'
 
 export const runtime = 'nodejs'
 
@@ -7,8 +8,7 @@ export const runtime = 'nodejs'
 // vercel.json: { "crons": [{ "path": "/api/cron/cleanup", "schedule": "0 0 * * 0" }] }
 
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 
   if (error) {
     console.error('[Cleanup] Error:', error)
-    return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 
   return NextResponse.json({ success: true, deletedTokens: count ?? 0 })
