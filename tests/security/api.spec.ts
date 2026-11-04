@@ -182,19 +182,25 @@ test('rotating a forged X-Forwarded-For does not bypass the rate limit', async (
   expect(statuses.slice(10)).toEqual([429, 429])
 })
 
-test('a CMS FAQ answer cannot break out of the JSON-LD <script> block', async ({ page }) => {
+// The doctor profile is the one place admin-editable DB text lands in a raw
+// <script type="application/ld+json"> tag. (FAQ JSON-LD uses next/script,
+// which injects via the DOM and is not HTML-parsed, so it isn't a sink.)
+test('admin-editable doctor fields cannot break out of the JSON-LD <script> block', async ({ page }) => {
   const payload = `</script><script>window.__xss = 1</script>`
-  const { data: faq, error } = await svc.from('faqs')
-    .insert({ question: `Sec test ${stamp}?`, answer: payload, is_visible: true, sort_order: 9999 })
+  const slug = `sec-xss-doc-${stamp}`
+  const { data: doc, error } = await svc.from('doctors')
+    .insert({ slug, full_name: 'Dr. Synthetic XSS', qualification: payload, is_active: true })
     .select('id').single()
   expect(error).toBeNull()
   try {
-    const res = await page.goto('/faq')
+    const res = await page.goto(`/doctors/${slug}`)
+    expect(res!.status()).toBe(200)
     const html = await res!.text()
+    expect(html).toContain('Dr. Synthetic XSS') // the page really rendered this doctor
     expect(html).not.toContain(payload)
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined()
   } finally {
-    await svc.from('faqs').delete().eq('id', faq!.id)
+    await svc.from('doctors').delete().eq('id', doc!.id)
   }
 })
 

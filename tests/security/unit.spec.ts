@@ -50,6 +50,16 @@ test.describe('getClientIp (rate-limit key)', () => {
   test('falls back to unknown without the header', () => {
     expect(getClientIp(req({}))).toBe('unknown')
   })
+
+  test('TRUSTED_PROXY_HOPS=2 skips the CDN hop but still ignores forged entries', () => {
+    process.env.TRUSTED_PROXY_HOPS = '2'
+    try {
+      // forged, real client (added by CDN), CDN edge (added by Nginx)
+      expect(getClientIp(req({ 'x-forwarded-for': '6.6.6.6, 203.0.113.9, 192.0.2.1' }))).toBe('203.0.113.9')
+    } finally {
+      delete process.env.TRUSTED_PROXY_HOPS
+    }
+  })
 })
 
 test.describe('isSafeHttpUrl (settings links)', () => {

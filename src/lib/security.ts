@@ -4,16 +4,21 @@ export { escapeHtml, safeJsonLd, isSafeHttpUrl } from './sanitize'
 
 // Server-only security helpers for API routes (uses node:crypto).
 
-// The client IP as seen by our own reverse proxy. Nginx appends the real
-// peer address to X-Forwarded-For, so the RIGHTMOST entry is the one the
-// client cannot forge; the leftmost entry is whatever the client sent.
-// Assumes exactly one trusted proxy hop (Nginx on the VPS).
+// The client IP as seen by our own reverse proxies. Each trusted proxy
+// appends its peer's address to X-Forwarded-For, so the entry TRUSTED_PROXY_HOPS
+// from the right is the first one a client cannot forge; anything further left
+// is whatever the client sent. Default 1 = Nginx directly in front of Node.
+// Set 2 if a CDN/load balancer is added in front of Nginx.
+//
+// This is only trustworthy if Node is NOT reachable except through those
+// proxies — bind `next start` to 127.0.0.1 and firewall port 3000.
 export function getClientIp(req: { headers: Headers }): string {
+  const hops = Math.max(1, Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '1', 10) || 1)
   const xff = req.headers.get('x-forwarded-for')
   if (xff) {
     const parts = xff.split(',').map((p) => p.trim()).filter(Boolean)
-    const last = parts[parts.length - 1]
-    if (last) return last
+    const entry = parts[parts.length - hops] ?? parts[0]
+    if (entry) return entry
   }
   return 'unknown'
 }

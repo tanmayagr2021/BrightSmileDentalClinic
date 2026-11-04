@@ -31,9 +31,9 @@ let adminRoleId: string
 const apptIds: string[] = []
 let doctorId: string
 
-function ok<T>(r: { data: T; error: { message: string } | null }, what: string): T {
-  if (r.error) throw new Error(`${what}: ${r.error.message}`)
-  return r.data
+function ok<R extends { data: unknown; error: { message: string } | null }>(r: R, what: string): NonNullable<R['data']> {
+  if (r.error || r.data == null) throw new Error(`${what}: ${r.error?.message ?? 'no data'}`)
+  return r.data as NonNullable<R['data']>
 }
 
 async function signedIn(email: string) {
