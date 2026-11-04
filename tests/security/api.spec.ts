@@ -261,7 +261,11 @@ test.describe('patient cancellation page', () => {
   test('attacker-chosen cancel_error text is not reflected on the page', async ({ page }) => {
     const bait = 'Card declined call +1-555-0100 now'
     await page.goto(`/appointments?cancel_error=${encodeURIComponent(bait)}`)
-    expect(await page.content()).not.toContain(bait)
+    // Check what a visitor sees. (The raw HTML still contains the query string
+    // inside Next's escaped router-state JSON, which is never rendered.)
+    const visible = await page.locator('body').innerText()
+    expect(visible).not.toContain(bait)
+    expect(visible).toContain('We couldn’t cancel that appointment'.replace('’', "'"))
   })
 })
 
