@@ -52,7 +52,9 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: CLI v3 rejects this repo's config.toml ([inbucket] section).
+          # Bump deliberately together with a `supabase init`-style config update.
+          version: 2.117.0
       - run: npm ci
       - run: npx playwright install --with-deps chromium
 
