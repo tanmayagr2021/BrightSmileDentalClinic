@@ -1,8 +1,9 @@
-name: Deploy to production
+name: Deploy to old VPS (manual fallback)
 
+# Production is on Hostinger web hosting, which builds and publishes every push
+# to `main` itself (hPanel > Websites > brightsmiledentalclinic.org).
+# This workflow only updates the old VPS, and only when started by hand.
 on:
-  push:
-    branches: [main]
   workflow_dispatch: {}
 
 # Only one deploy runs at a time. If several commits land in quick
